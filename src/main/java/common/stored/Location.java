@@ -84,13 +84,9 @@ public class Location implements Serializable {
     }
     public static Location getFromDescription(Scanner scanner) throws InvalidData {
         Location location = new Location();
-        System.out.print("Введите x точки: ");
         location.setX(Double.parseDouble(scanner.nextLine()));
-        System.out.print("Введите y точки: ");
         location.setY(Float.parseFloat(scanner.nextLine()));
-        System.out.print("Введите z точки: ");
         location.setZ(Double.parseDouble(scanner.nextLine()));
-        System.out.print("Введите имя точки: ");
         location.setName(scanner.nextLine());
         return location;
     }

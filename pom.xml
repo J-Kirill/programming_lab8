@@ -1,50 +1,94 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.example</groupId>
-    <artifactId>lab7</artifactId>
+    <artifactId>lab8</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javafx.version>21</javafx.version>
     </properties>
+
     <dependencies>
+        <!-- ── База данных ──────────────────────────────────────────── -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>42.7.3</version>
-        </dependency><dependency>
-        <groupId>tools.jackson.core</groupId>
-        <artifactId>jackson-databind</artifactId>
-        <version>3.1.0</version>
-        <scope>compile</scope>
-    </dependency>
+        </dependency>
+
+        <!-- ── SSH-туннель ──────────────────────────────────────────── -->
         <dependency>
             <groupId>com.github.mwiede</groupId>
             <artifactId>jsch</artifactId>
             <version>2.28.0</version>
-            <scope>compile</scope>
+        </dependency>
+
+        <!-- ── JavaFX ───────────────────────────────────────────────── -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <!-- Нативные библиотеки JavaFX для текущей платформы -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>linux</classifier>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>linux</classifier>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-base</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>linux</classifier>
         </dependency>
     </dependencies>
+
     <build>
         <plugins>
+            <!-- ── Компиляция ──────────────────────────────────────────────── -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.12.1</version>
+                <configuration>
+                    <source>17</source>
+                    <target>17</target>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+
+            <!-- ── Сборка fat-JAR через shade ─────────────────────────────── -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.6.0</version>
                 <executions>
-                    <!--  Server JAR  -->
+
+                    <!-- Server JAR -->
                     <execution>
                         <id>shade-server</id>
                         <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
+                        <goals><goal>shade</goal></goals>
                         <configuration>
                             <outputFile>${project.build.directory}/Server.jar</outputFile>
                             <transformers>
@@ -52,26 +96,102 @@
                                     <mainClass>Server.ServerMain</mainClass>
                                 </transformer>
                             </transformers>
+                            <!-- Исключаем JavaFX из серверного JAR -->
+                            <artifactSet>
+                                <excludes>
+                                    <exclude>org.openjfx:*</exclude>
+                                </excludes>
+                            </artifactSet>
                         </configuration>
                     </execution>
-                    <!--  Client JAR  -->
+
+                    <!-- CLI Client JAR (без JavaFX) -->
                     <execution>
-                        <id>shade-client</id>
+                        <id>shade-client-cli</id>
                         <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
+                        <goals><goal>shade</goal></goals>
                         <configuration>
-                            <outputFile>${project.build.directory}/Client.jar</outputFile>
+                            <outputFile>${project.build.directory}/ClientCLI.jar</outputFile>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>Client.ClientMain</mainClass>
                                 </transformer>
                             </transformers>
+                            <artifactSet>
+                                <excludes>
+                                    <exclude>org.openjfx:*</exclude>
+                                </excludes>
+                            </artifactSet>
                         </configuration>
                     </execution>
+
+                    <!-- GUI Client JAR (со всем, включая JavaFX) -->
+                    <execution>
+                        <id>shade-client-gui</id>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <outputFile>${project.build.directory}/ClientGUI.jar</outputFile>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <!--
+                                        GuiLauncher — обёртка, нужна потому что shade-plugin
+                                        не принимает javafx.application.Application как Main-Class
+                                    -->
+                                    <mainClass>Client.gui.GuiLauncher</mainClass>
+                                </transformer>
+                                <!-- Объединяем META-INF/services от разных JAR -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                        </configuration>
+                    </execution>
+
                 </executions>
             </plugin>
+
+            <!-- ── Запуск GUI через mvn javafx:run ──────────────────────────── -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>Client.gui.GuiLauncher</mainClass>
+                    <!--
+                        Подавляем "Unsupported JavaFX configuration: unnamed module".
+                        Это предупреждение возникает потому что JavaFX загружается
+                        из classpath (unnamed module) вместо module-path.
+                        При запуске fat-JAR напрямую добавьте флаги вручную:
+                        java ‑‑add-opens javafx.graphics/com.sun.javafx.application=ALL-UNNAMED \
+                             ‑‑add-opens javafx.base/com.sun.javafx=ALL-UNNAMED \
+                             -jar target/ClientGUI.jar
+                    -->
+                    <options>
+                        <option>--add-opens=javafx.graphics/com.sun.javafx.application=ALL-UNNAMED</option>
+                        <option>--add-opens=javafx.base/com.sun.javafx=ALL-UNNAMED</option>
+                    </options>
+                </configuration>
+            </plugin>
+
         </plugins>
     </build>
+
+    <profiles>
+        <!-- mvn javafx:run -Pguiclient -->
+        <profile>
+            <id>guiclient</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.openjfx</groupId>
+                        <artifactId>javafx-maven-plugin</artifactId>
+                        <version>0.0.8</version>
+                        <configuration>
+                            <mainClass>Client.gui.GuiLauncher</mainClass>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>

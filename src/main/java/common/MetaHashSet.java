@@ -124,5 +124,16 @@ public class MetaHashSet<E> implements Set<E> {
             return vals;
         }
     }
+
+    /**
+     * Переопределяем removeIf, потому что iterator() возвращает снимок-копию,
+     * и дефолтная реализация Collection.removeIf вызывает remove() на копии —
+     * что не меняет delegate. Делегируем напрямую в delegate.
+     */
+    @Override
+    public synchronized boolean removeIf(java.util.function.Predicate<? super E> filter) {
+        return delegate.removeIf(filter);
+    }
+
 }
 

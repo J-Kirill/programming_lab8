@@ -59,9 +59,7 @@ public class Coordinates implements Serializable {
     }
     public static Coordinates getFromDescription(Scanner scanner) throws InvalidData {
         Coordinates coordinates = new Coordinates();
-        System.out.print("Введите x координат: ");
         coordinates.setX(Double.parseDouble(scanner.nextLine()));
-        System.out.print("Введите y координат: ");
         coordinates.setY(Float.parseFloat(scanner.nextLine()));
         return coordinates;
     }

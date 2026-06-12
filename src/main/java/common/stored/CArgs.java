@@ -9,8 +9,14 @@ import java.util.regex.Pattern;
 public record CArgs(String group1, String group2) implements Serializable {
     public static CArgs parse(String command) throws InvalidData {
         Pattern p = Pattern.compile(
+                // Группа 1: имя команды — слова включая кириллицу
                 "([\\wА-Яа-яёЁ]+)" +
-                        "(?:\\s([\\wА-Яа-яёЁ]+)?)?",
+                // Группа 2: необязательный аргумент после пробела.
+                // Две альтернативы:
+                //   \"[^\"]*\"  — строка в кавычках (путь с пробелами)
+                //   \\S+        — любая непрерывная последовательность без пробелов
+                //                 (число, id, путь без пробелов: /home/user/f.txt, C:\\f.txt)
+                "(?:\\s(\"[^\"]*\"|\\S+))?",
                 Pattern.DOTALL
         );
         Matcher m = p.matcher(command.stripTrailing());

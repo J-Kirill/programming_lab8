@@ -11,26 +11,28 @@ import java.util.Deque;
 import java.util.Scanner;
 
 public class Update implements Command {
-    public Update() {
-    }
+    public Update() {}
 
     @Override
-    public Response execute(Request request, MetaHashSet<Route> collection, Scanner scanner, Deque<String> history, DatabaseCommands dbCommands) {
+    public Response execute(Request request, MetaHashSet<Route> collection,
+                            Scanner scanner, Deque<String> history,
+                            DatabaseCommands dbCommands) {
         CArgs args = request.cArgs();
         Route newRoute = request.route();
         try {
-            if (dbCommands.updateById(Long.getLong(args.group2()), newRoute, request.login())) {
+            long id = Long.parseLong(args.group2()); // исправлено: Long.getLong → Long.parseLong
+            if (dbCommands.updateById(id, newRoute, request.login())) {
                 for (Route route : collection) {
-                    if (route.getId() == Integer.parseInt(args.group2())) {
+                    if (route.getId() == (int) id) {
                         collection.remove(route);
-                        newRoute.setId(route.getId());
+                        newRoute.setId((int) id);
                         collection.add(newRoute);
                         return new Response("Успешно обновлено", true);
                     }
                 }
-                return new Response("Если это вылезло, значит в коде ошибка, коллекция рассинхронизировалась", false);
+                return new Response("Запись обновлена в БД, но не найдена в кэше", false);
             }
-            return new Response("Ошибка при добавлении в БД", false);
+            return new Response("Ошибка при обновлении в БД (нет доступа или не существует)", false);
         } catch (Exception e) {
             return new Response(e.getMessage(), false);
         }
